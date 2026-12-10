@@ -1,0 +1,22 @@
+# This repository holds code only: no data, results or logs.
+*.fastq
+*.fq
+*.fastq.gz
+*.fq.gz
+*.bam
+*.bai
+*.gtf
+*.gff
+*.fa
+*.fasta
+*.bed
+*.csv
+*.tsv
+*.txt
+*.json
+*.pdf
+*.png
+*.rds
+*.RData
+logs/
+.DS_Store
