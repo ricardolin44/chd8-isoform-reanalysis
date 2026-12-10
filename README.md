@@ -77,15 +77,20 @@ hundreds of draws fit in one array job. See [`permutation_null/README.md`](permu
 
 - **Cluster execution.** Every step is a Grid Engine job script. Per-sample steps are task arrays that read their
   sample from the sample sheet (`qsub -t 1-36`). Memory requests are sized from input size and earlier validated runs.
-- **Silent failures, found and fixed.** Three failures produced plausible but wrong output, and the scripts now
-  guard against each:
+- **Silent failures, found and fixed.** Three failures produced plausible but wrong output. Each now has a guard
+  in the scripts where it occurred:
   - `R --slave --vanilla` exited 0 after an error inside a loop, so later steps "succeeded" on missing input.
+    Guard: the IsoformSwitchAnalyzeR scripts catch an error in one stage x cohort combination, log it and go on
+    with the rest (`_lib/isoform_switch_helpers.R` and both `part1` scripts).
   - OpenBLAS started one thread per host core (192) inside a 2-slot job, so rMATS's FDR step crashed and the
-    missing files were read as "0 significant events".
-  - CRLF line endings in a CSV joblist silently corrupted the last sample ID of every row.
+    missing files were read as "0 significant events". Guard in `permutation_null/run_post_array.sh`: BLAS and
+    OpenMP threads pinned to the slot count, and a task whose rMATS output is missing fails instead of reporting 0.
+  - CRLF line endings in a CSV joblist silently corrupted the last sample ID of every row. Guard: the joblist row
+    is stripped of `\r` before it is split, and the shell loops over the sample sheet do the same.
 
-  The guards: thread counts pinned to the allocated slots, `set -eo pipefail`, and missing output treated as an
-  error, never as zero hits.
+  These fixes are not yet applied across the whole pipeline. Strict mode (`set -eo pipefail`) is in 20 of the 38
+  shell scripts, and the main rMATS script (`rnaseq_pipeline/04_star_rmats/01_run_rmats.sh`) has neither it nor
+  the thread pin.
 - **Library parameters taken from the data.** Strandedness from the library kit (`-s 2`, `fr-firststrand`), read
   length from the fastp reports, and STAR `sjdbOverhang` from the read length.
 - **Two isoform references.** Isoform switching is tested on both GENCODE and a StringTie-assembled transcriptome,
